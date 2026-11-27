@@ -72,7 +72,7 @@ function manipulate_options() {
 # is a valid environment name or not.
 
 function validate_env() {
-  ENVS=("dev" "test" "staging" "prod")
+  ENVS=("dev" "test" "staging" "demo" "prod")
 
   if [[ ${ENVS[@]} =~ "$APP_ENV" ]]; then
     echo "[INFO] Processing for '$APP_ENV' environment..."
