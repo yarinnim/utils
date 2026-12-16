@@ -30,8 +30,8 @@ function validate_deployment_prod() {
 
   if [ "${SKIP_PROD_VERIFICATION}" = "yes" ]; then return; fi
 
-  PREVIOUS_APPLICATION_NAME="${APPLICATION_NAME}"
-  APPLICATION_NAME+="_${PRE_PROD_PREFIX}"
+  PREVIOUS_APPLICATION_NAME="${APPLICATION_NAME}${APP_SERVICE_SUFFIX}"
+  APPLICATION_NAME="${PREVIOUS_APPLICATION_NAME}_${PRE_PROD_PREFIX}"
   SERVICE_NAME+="_${PRE_PROD_PREFIX}"
 
   cat "${DOCKER_COMPOSE_FILE}" \
@@ -100,7 +100,7 @@ function fine_tune() {
 function generate_deployment_file() {
   echo "[INFO] Generate deployment file..."
   cat "${DOCKER_COMPOSE_BASE_FILE}" \
-    | sed -s "s/SERVICE_NAME/${APPLICATION_NAME}/g" \
+    | sed -s "s/SERVICE_NAME/${APPLICATION_NAME}${APP_SERVICE_SUFFIX}/g" \
     > ${TOUCHED_DOCKER_COMPOSE_BASE_FILE}
 
   if [ -f "${DOCKER_COMPOSE_DEPLOY_FILE}" ]; then
