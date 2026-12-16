@@ -11,12 +11,26 @@ DOCKER_COMPOSE_FILE=docker-compose.yml
 TOUCHED_DOCKER_COMPOSE_BASE_FILE=docker-compose_base.yml
 DOCKER_COMPOSE_PRE_PROD_FILE="${DOCKER_COMPOSE_FILE}_${PRE_PROD_PREFIX}"
 
+# APP_STACK_NAME, when set, replaces the stack name for this deploy only.
+# The env is always appended: true-vision + test → true-vision-test.
+# The image built earlier keeps ${DOMAIN}-${APP_ENV}.
+function apply_deploy_stack_name() {
+  if [ -z "${APP_STACK_NAME:-}" ]; then
+    return
+  fi
+  local stack="${APP_STACK_NAME}-${APP_ENV}"
+  echo "[INFO] Deployment stack name overwritten from '${STACK_NAME}' to '${stack}'."
+  export STACK_NAME="${stack}"
+  export SERVICE_NAME="${STACK_NAME}_${APPLICATION_NAME}"
+}
+
 # When in the production mode, it's serious to make sure that all the configuration
 # and connectivities are configured properly. So, when you defined the env
 # as production, you are asked to confirm if you are really
 # sure to deploy in production or not. If not, this will deploy
 # the image into pre-production mode.
 function validate_deployment_prod() {
+  apply_deploy_stack_name
   generate_deployment_file
   if [ "${APP_ENV}" != "prod" ]; then return; fi
 
@@ -30,8 +44,8 @@ function validate_deployment_prod() {
 
   if [ "${SKIP_PROD_VERIFICATION}" = "yes" ]; then return; fi
 
-  PREVIOUS_APPLICATION_NAME="${APPLICATION_NAME}${APP_SERVICE_SUFFIX}"
-  APPLICATION_NAME="${PREVIOUS_APPLICATION_NAME}_${PRE_PROD_PREFIX}"
+  PREVIOUS_APPLICATION_NAME="${APPLICATION_NAME}"
+  APPLICATION_NAME+="_${PRE_PROD_PREFIX}"
   SERVICE_NAME+="_${PRE_PROD_PREFIX}"
 
   cat "${DOCKER_COMPOSE_FILE}" \
@@ -100,7 +114,7 @@ function fine_tune() {
 function generate_deployment_file() {
   echo "[INFO] Generate deployment file..."
   cat "${DOCKER_COMPOSE_BASE_FILE}" \
-    | sed -s "s/SERVICE_NAME/${APPLICATION_NAME}${APP_SERVICE_SUFFIX}/g" \
+    | sed -s "s/SERVICE_NAME/${APPLICATION_NAME}/g" \
     > ${TOUCHED_DOCKER_COMPOSE_BASE_FILE}
 
   if [ -f "${DOCKER_COMPOSE_DEPLOY_FILE}" ]; then
