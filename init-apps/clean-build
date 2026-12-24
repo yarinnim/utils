@@ -13,7 +13,17 @@ const dumpFiles = [
 // const dumpDirs = ['build', 'node_modules', 'public'];
 const dumpDirs = ['build', 'node_modules'];
 const dumpItems = [...dumpDirs, ...dumpFiles];
-const ignoreItems = ['.git'];
+const ignoreItems = ['.git', 'vendor'];
+
+/**
+ * PHP/Composer apps live in this monorepo beside Node workspaces.
+ * They are not initialized by ./bin/init and may contain vendor files
+ * the current user cannot delete.
+ */
+const isComposerAppWithoutNode = (fullPath) => (
+  fs.existsSync(path.join(fullPath, 'composer.json'))
+  && !fs.existsSync(path.join(fullPath, 'package.json'))
+);
 
 const colors = {
   red: '33',
@@ -44,6 +54,7 @@ function cleanDummy(strPath, tab = '│  ') {
     const isDir = state.isDirectory();
 
     if (isDir) {
+      if (isComposerAppWithoutNode(fullPath)) return false;
       display(item, tab, 90);
       cleanDummy(fullPath, `${tab}│  `);
     }
